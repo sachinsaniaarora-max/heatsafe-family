@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HeatSafe Family — Extreme Heat Preparedness Toolkit</title>
+  <meta name="description" content="An accessible digital guide and interactive checklist helping families prepare for extreme heat with hydration reminders, safer indoor practices, warning signs, emergency contacts, family check-ins, and cooling maps." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Persistent Emergency Banner -->
+  <div class="emergency-strip" role="region" aria-label="Emergency action bar">
+    <div class="emergency-strip-inner">
+      <div class="emergency-strip-text">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <strong>Heat Emergency?</strong>
+        <span>Confusion, fainting, or very hot skin?</span>
+      </div>
+      <div class="emergency-strip-actions">
+        <button type="button" class="strip-link-btn" data-nav="first-aid">First Aid Steps</button>
+        <a href="tel:112" class="btn-sos" aria-label="Call emergency number 112">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          Call 112
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand" role="button" tabindex="0" data-nav="dashboard" aria-label="Go to HeatSafe Family dashboard">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">HeatSafe Family</div>
+          <div class="brand-subtitle">Heat Wave Preparedness &amp; Emergency Toolkit</div>
+        </div>
+      </div>
+
+      <!-- Accessibility Controls -->
+      <div class="a11y-controls" role="group" aria-label="Display accessibility options">
+        <button type="button" id="toggle-text-size" class="a11y-btn" aria-pressed="false" title="Toggle larger text size">
+          <span aria-hidden="true">A+</span>
+          <span class="sr-only">Toggle larger text</span>
+        </button>
+        <button type="button" id="toggle-contrast" class="a11y-btn" aria-pressed="false" title="Toggle high contrast mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
+          <span class="hide-sm">High Contrast</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Primary Navigation -->
+    <nav class="primary-nav" aria-label="Main sections">
+      <div class="nav-inner" role="tablist">
+        <button role="tab" class="nav-tab active" aria-selected="true" data-nav="dashboard">
+          <span class="nav-emoji" aria-hidden="true">🏠</span> Dashboard
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="checklist">
+          <span class="nav-emoji" aria-hidden="true">✅</span> Checklist &amp; Indoor
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="hydration">
+          <span class="nav-emoji" aria-hidden="true">💧</span> Hydration
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="first-aid">
+          <span class="nav-emoji" aria-hidden="true">🚨</span> Warning Signs
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="family">
+          <span class="nav-emoji" aria-hidden="true">👨‍👩‍👧‍👦</span> Family Plan
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="map">
+          <span class="nav-emoji" aria-hidden="true">🗺️</span> Cooling Map
+        </button>
+        <button role="tab" class="nav-tab" aria-selected="false" data-nav="emergency">
+          <span class="nav-emoji" aria-hidden="true">📞</span> Contacts
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Live Screen-Reader Announcement Region -->
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Main Content Area -->
+  <main id="main-content" class="main-container" tabindex="-1">
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view-section active" aria-labelledby="heading-dashboard">
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-dashboard" class="page-title">Family Heat Safety Dashboard</h1>
+          <p class="page-lead">Live heat alerts, daily readiness score, and fast emergency steps — all in one clear place.</p>
+        </div>
+        <div class="city-picker-wrap">
+          <label for="city-select" class="sr-only">Choose your Punjab district for heat alerts and map</label>
+          <select id="city-select" class="input-select" aria-label="Select Punjab district">
+            <option value="amritsar">Amritsar</option>
+            <option value="barnala">Barnala</option>
+            <option value="bathinda">Bathinda</option>
+            <option value="faridkot">Faridkot</option>
+            <option value="fatehgarh_sahib">Fatehgarh Sahib</option>
+            <option value="fazilka">Fazilka</option>
+            <option value="ferozepur">Ferozepur</option>
+            <option value="gurdaspur">Gurdaspur</option>
+            <option value="hoshiarpur">Hoshiarpur</option>
+            <option value="jalandhar">Jalandhar</option>
+            <option value="kapurthala">Kapurthala</option>
+            <option value="ludhiana" selected>Ludhiana</option>
+            <option value="malerkotla">Malerkotla</option>
+            <option value="mansa">Mansa</option>
+            <option value="moga">Moga</option>
+            <option value="pathankot">Pathankot</option>
+            <option value="patiala">Patiala</option>
+            <option value="rupnagar">Rupnagar</option>
+            <option value="mohali">SAS Nagar (Mohali)</option>
+            <option value="sangrur">Sangrur</option>
+            <option value="sbs_nagar">SBS Nagar (Nawanshahr)</option>
+            <option value="muktsar">Sri Muktsar Sahib</option>
+            <option value="tarn_taran">Tarn Taran</option>
+          </select>
+          <button type="button" id="btn-locate-weather" class="btn btn-outline btn-sm" title="Use my current location">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+            Locate
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Grid: Weather Alert + Preparedness Score -->
+      <div class="hero-grid">
+        <!-- Live Heat Alert Card -->
+        <article class="card weather-card" id="weather-card" aria-live="polite">
+          <div class="weather-top">
+            <div>
+              <span class="alert-badge" id="alert-badge">Loading Alert…</span>
+              <h2 class="weather-city" id="weather-city">Ludhiana, Punjab</h2>
+              <p class="weather-updated" id="weather-updated">Fetching live forecast…</p>
+            </div>
+            <div class="weather-temp-block">
+              <div class="weather-temp" id="weather-temp">--°C</div>
+              <div class="weather-feels" id="weather-feels">Feels like --°C</div>
+            </div>
+          </div>
+
+          <div class="weather-metrics">
+            <div class="metric-pill">
+              <span class="metric-label">Humidity</span>
+              <strong id="weather-humidity">--%</strong>
+            </div>
+            <div class="metric-pill">
+              <span class="metric-label">Peak UV</span>
+              <strong id="weather-uv">--</strong>
+            </div>
+            <div class="metric-pill">
+              <span class="metric-label">Wind</span>
+              <strong id="weather-wind">-- km/h</strong>
+            </div>
+          </div>
+
+          <p class="weather-advice" id="weather-advice">
+            Check local heat advisories, avoid direct sunlight from 12 PM to 4 PM, and drink water regularly even if you do not feel thirsty.
+          </p>
+        </article>
+
+        <!-- Preparedness Score Card -->
+        <article class="card score-card">
+          <h2 class="card-title">Family Readiness</h2>
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="50" />
+              <circle class="ring-progress" id="score-ring-circle" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="score-center">
+              <span class="score-number" id="score-percent">0%</span>
+              <span class="score-caption">Prepared</span>
+            </div>
+          </div>
+          <p class="score-summary" id="score-summary">Complete checklist items, log hydration, and mark your family safe.</p>
+          <button type="button" class="btn btn-primary btn-block" data-nav="checklist">Continue Checklist</button>
+        </article>
+      </div>
+
+      <!-- Quick Hydration + Triage Decision Row -->
+      <div class="two-col-grid">
+        <!-- Quick Hydration Widget -->
+        <article class="card quick-hydration-card">
+          <div class="card-header-inline">
+            <h2 class="card-title">💧 Daily Hydration</h2>
+            <span class="badge-cool" id="dash-hydration-badge">0 / 8 glasses</span>
+          </div>
+          <div class="progress-track" role="progressbar" id="dash-hydration-bar-wrap" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Daily hydration progress">
+            <div class="progress-fill cool" id="dash-hydration-bar" style="width: 0%"></div>
+          </div>
+          <p class="muted-text" id="dash-next-reminder">Reminder timer paused. Tap below to log a drink.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-cool" id="dash-add-water">+1 Glass Water</button>
+            <button type="button" class="btn btn-outline" data-nav="hydration">Set Reminders</button>
+          </div>
+        </article>
+
+        <!-- Flowchart Decision: Any Risk or Emergency? -->
+        <article class="card triage-card">
+          <div class="card-header-inline">
+            <h2 class="card-title">⚠️ Any Risk or Emergency?</h2>
+            <span class="badge-warn">Quick Check</span>
+          </div>
+          <p class="muted-text">Is anyone feeling dizzy, confused, nauseous, very hot, or fainting?</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" data-nav="first-aid">Yes — Check Symptoms &amp; Help</button>
+            <button type="button" class="btn btn-safe" id="btn-all-safe-toast">No — Stay Prepared</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 5 Core Modules + Map Quick Grid -->
+      <h2 class="section-subhead">Your Family Toolkit</h2>
+      <div class="module-grid">
+        <button type="button" class="module-tile tile-green" data-nav="checklist">
+          <span class="tile-icon" aria-hidden="true">✅</span>
+          <strong>Checklist &amp; Indoor</strong>
+          <span class="tile-desc" id="tile-checklist-status">Tick safety items &amp; indoor tips</span>
+        </button>
+        <button type="button" class="module-tile tile-blue" data-nav="hydration">
+          <span class="tile-icon" aria-hidden="true">💧</span>
+          <strong>Hydration Reminders</strong>
+          <span class="tile-desc">Timed alerts &amp; ORS tracking</span>
+        </button>
+        <button type="button" class="module-tile tile-red" data-nav="first-aid">
+          <span class="tile-icon" aria-hidden="true">🚑</span>
+          <strong>Warning Signs &amp; First Aid</strong>
+          <span class="tile-desc">Heat stroke symptoms &amp; steps</span>
+        </button>
+        <button type="button" class="module-tile tile-amber" data-nav="family">
+          <span class="tile-icon" aria-hidden="true">👨‍👩‍👧‍👦</span>
+          <strong>Family Plan &amp; Check-in</strong>
+          <span class="tile-desc" id="tile-family-status">Mark loved ones as safe</span>
+        </button>
+        <button type="button" class="module-tile tile-teal" data-nav="map">
+          <span class="tile-icon" aria-hidden="true">🗺️</span>
+          <strong>Cooling Relief Map</strong>
+          <span class="tile-desc">Cooling centres, water &amp; clinics</span>
+        </button>
+        <button type="button" class="module-tile tile-purple" data-nav="emergency">
+          <span class="tile-icon" aria-hidden="true">📞</span>
+          <strong>Emergency Contacts</strong>
+          <span class="tile-desc">112, 108, doctor &amp; neighbors</span>
+        </button>
+      </div>
+
+      <!-- All 23 Punjab Districts Live Heat Alert Board -->
+      <article class="card punjab-board-card">
+        <div class="card-header-inline">
+          <div>
+            <h2 class="card-title">Live Heat Alerts — All 23 Districts of Punjab</h2>
+            <p class="muted-text small" id="punjab-board-updated">Loading district temperatures via Open-Meteo…</p>
+          </div>
+          <div class="legend-row" aria-label="Alert level legend">
+            <span class="legend-pill lg-normal">Normal</span>
+            <span class="legend-pill lg-yellow">Yellow</span>
+            <span class="legend-pill lg-orange">Orange</span>
+            <span class="legend-pill lg-red">Red</span>
+          </div>
+        </div>
+        <div id="punjab-district-grid" class="punjab-district-grid" role="list" aria-label="Punjab district heat alerts"></div>
+      </article>
+
+      <!-- Flowchart Mini Overview (matching attached PDF) -->
+      <article class="card toolkit-footer-card">
+        <h2 class="card-title">How HeatSafe Family Protects You</h2>
+        <div class="benefit-chips" aria-label="Key applications">
+          <span class="chip">🏡 Homes &amp; Families</span>
+          <span class="chip">🏫 Schools &amp; Colleges</span>
+          <span class="chip">🏥 Hospitals &amp; Health Centres</span>
+          <span class="chip">🏘️ Communities &amp; Villages</span>
+          <span class="chip">👷 Workplaces &amp; Construction</span>
+          <span class="chip">🏛️ Disaster Management</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== CHECKLIST & INDOOR VIEW ==================== -->
+    <section id="view-checklist" class="view-section" aria-labelledby="heading-checklist" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-checklist" class="page-title">Preparedness Checklist &amp; Safer Indoor Practices</h1>
+          <p class="page-lead">Prepare ahead with water, ORS, shade, and cooler rooms before peak afternoon heat arrives.</p>
+        </div>
+        <button type="button" id="btn-reset-checklist" class="btn btn-outline btn-sm">Reset Progress</button>
+      </div>
+
+      <!-- Checklist Progress Card -->
+      <article class="card">
+        <div class="card-header-inline">
+          <h2 class="card-title">Your Progress</h2>
+          <strong id="checklist-count-label">0 of 0 completed</strong>
+        </div>
+        <div class="progress-track lg" role="progressbar" id="checklist-bar-wrap" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Checklist completion">
+          <div class="progress-fill safe" id="checklist-bar" style="width: 0%"></div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter checklist items">
+          <button type="button" class="filter-chip active" data-cl-filter="all">All</button>
+          <button type="button" class="filter-chip" data-cl-filter="todo">To Do</button>
+          <button type="button" class="filter-chip" data-cl-filter="done">Done</button>
+        </div>
+
+        <form id="form-add-checklist" class="inline-form">
+          <label for="new-checklist-text" class="sr-only">Add custom checklist item</label>
+          <input type="text" id="new-checklist-text" class="input-text" placeholder="Add a custom family item (e.g., extra ice packs, pet water bowl)…" required />
+          <label for="new-checklist-cat" class="sr-only">Category</label>
+          <select id="new-checklist-cat" class="input-select">
+            <option value="Hydration & Kit">Hydration &amp; Kit</option>
+            <option value="Safer Indoor">Safer Indoor</option>
+            <option value="Vulnerable Members">Elders, Kids &amp; Pets</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Add Item</button>
+        </form>
+      </article>
+
+      <!-- Categorized Checklist Container -->
+      <div id="checklist-groups" class="checklist-groups"></div>
+
+      <!-- Safer Indoor Practices Visual Do / Don't Guide -->
+      <article class="card indoor-guide-card">
+        <h2 class="card-title">🏡 Safer Indoor Practices (Visual Guide)</h2>
+        <p class="muted-text">Simple habits that lower indoor temperatures safely during heat waves.</p>
+        <div class="do-dont-grid">
+          <div class="do-box">
+            <h3>✅ DO These Indoors</h3>
+            <ul>
+              <li><strong>Close blinds &amp; curtains</strong> on sunny windows between <strong>11 AM and 5 PM</strong>.</li>
+              <li><strong>Cross-ventilate at night</strong> by opening opposite windows when outside air is cooler than inside.</li>
+              <li><strong>Use damp cotton sheets or curtains</strong> near airflow for natural evaporative cooling.</li>
+              <li><strong>Stay on lower floors</strong> if your home has multiple stories — heat rises upward.</li>
+              <li><strong>Cook early or late</strong> to avoid heating the kitchen during peak afternoon hours.</li>
+              <li><strong>Take cool showers</strong> or place wet towels on wrists, neck, and ankles.</li>
+            </ul>
+          </div>
+          <div class="dont-box">
+            <h3>⛔ AVOID These Indoors</h3>
+            <ul>
+              <li><strong>Do NOT rely on a ceiling fan alone above 35°C (95°F)</strong> without hydration or cooling — hot air circulation can increase heat strain.</li>
+              <li><strong>Do NOT leave kids, elders, or pets</strong> inside parked vehicles or unventilated rooms, even for 2 minutes.</li>
+              <li><strong>Do NOT use ovens or heavy stoves</strong> during midday peak heat.</li>
+              <li><strong>Do NOT keep heat-producing lights or electronics</strong> running unnecessarily.</li>
+              <li><strong>Do NOT ignore dampness or dizziness</strong> — move immediately to a shaded or air-conditioned room.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== HYDRATION VIEW ==================== -->
+    <section id="view-hydration" class="view-section" aria-labelledby="heading-hydration" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-hydration" class="page-title">Hydration Reminders &amp; Drink Log</h1>
+          <p class="page-lead">Drink small amounts of water regularly — do not wait until you feel thirsty.</p>
+        </div>
+        <button type="button" id="btn-reset-hydration" class="btn btn-outline btn-sm">Reset Today</button>
+      </div>
+
+      <div class="two-col-grid">
+        <!-- Timer Card -->
+        <article class="card timer-card">
+          <h2 class="card-title">⏰ Reminder Timer</h2>
+          <div class="timer-display" id="hydration-timer-display" aria-live="off">45:00</div>
+          <p class="muted-text" id="hydration-timer-status">Set your interval and press Start to get gentle sip reminders.</p>
+
+          <div class="form-row">
+            <label for="hydration-interval">Remind me every</label>
+            <select id="hydration-interval" class="input-select">
+              <option value="30">30 minutes</option>
+              <option value="45" selected>45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-cool" id="btn-timer-start">Start Timer</button>
+            <button type="button" class="btn btn-outline" id="btn-timer-pause">Pause</button>
+            <button type="button" class="btn btn-outline" id="btn-timer-reset">Reset</button>
+          </div>
+
+          <div class="notif-row">
+            <button type="button" class="btn btn-sm btn-outline" id="btn-enable-notif">Enable Browser Alerts</button>
+            <span class="muted-text small" id="notif-status">In-app banner alerts always active.</span>
+          </div>
+        </article>
+
+        <!-- Intake Tracker Card -->
+        <article class="card">
+          <div class="card-header-inline">
+            <h2 class="card-title">Today's Intake</h2>
+            <span class="badge-cool" id="hydration-count-badge">0 / 8 glasses (0 L)</span>
+          </div>
+
+          <div class="progress-track lg" role="progressbar" id="hydration-bar-wrap" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Hydration goal progress">
+            <div class="progress-fill cool" id="hydration-bar" style="width: 0%"></div>
+          </div>
+
+          <div class="form-row">
+            <label for="hydration-goal">Daily goal (glasses, 250 ml each)</label>
+            <input type="number" id="hydration-goal" class="input-select" min="4" max="20" value="8" />
+          </div>
+
+          <p class="muted-text">Tap to log a drink:</p>
+          <div class="drink-buttons">
+            <button type="button" class="drink-btn" data-drink="Water" data-ml="250">
+              <span aria-hidden="true">💧</span>
+              <strong>Water</strong>
+              <small>+250 ml</small>
+            </button>
+            <button type="button" class="drink-btn" data-drink="ORS Solution" data-ml="250">
+              <span aria-hidden="true">🧂</span>
+              <strong>ORS</strong>
+              <small>+250 ml</small>
+            </button>
+            <button type="button" class="drink-btn" data-drink="Lemon Water / Buttermilk" data-ml="250">
+              <span aria-hidden="true">🍋</span>
+              <strong>Nimbu / Chaas</strong>
+              <small>+250 ml</small>
+            </button>
+            <button type="button" class="drink-btn" data-drink="Coconut Water" data-ml="250">
+              <span aria-hidden="true">🥥</span>
+              <strong>Coconut</strong>
+              <small>+250 ml</small>
+            </button>
+          </div>
+
+          <div class="drink-log-wrap">
+            <h3 class="sub-label">Today's Log</h3>
+            <ul id="hydration-log-list" class="log-list"></ul>
+          </div>
+        </article>
+      </div>
+
+      <!-- ORS Recipe & Hydration Tips -->
+      <article class="card tip-strip-card">
+        <h2 class="card-title">Safe Hydration Tips</h2>
+        <div class="three-col-tips">
+          <div>
+            <strong>DIY ORS Reminder</strong>
+            <p class="muted-text">Use sealed WHO ORS packets mixed in 1 litre of clean drinking water. Sip slowly every 15 minutes if sweating heavily.</p>
+          </div>
+          <div>
+            <strong>What to Avoid</strong>
+            <p class="muted-text">Limit alcohol, energy drinks, and excess caffeine — they make dehydration worse in extreme heat.</p>
+          </div>
+          <div>
+            <strong>Check Urine Color</strong>
+            <p class="muted-text">Pale straw yellow means well-hydrated. Dark yellow or amber means drink water right away.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== WARNING SIGNS & FIRST AID VIEW ==================== -->
+    <section id="view-first-aid" class="view-section" aria-labelledby="heading-first-aid" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-first-aid" class="page-title">Warning Signs &amp; First Aid</h1>
+          <p class="page-lead">Know the difference between Heat Exhaustion and life-threatening Heat Stroke.</p>
+        </div>
+        <a href="tel:112" class="btn btn-danger">Call 112 Now</a>
+      </div>
+
+      <!-- Interactive Symptom Checker -->
+      <article class="card symptom-checker-card">
+        <h2 class="card-title">Interactive Symptom Checker</h2>
+        <p class="muted-text">Select any symptoms the person is showing right now:</p>
+        <div class="symptom-grid" role="group" aria-label="Symptoms checklist">
+          <label class="symptom-chip severity-high">
+            <input type="checkbox" value="confusion" data-severity="high" />
+            <span>Confusion, fainting, or slurred speech</span>
+          </label>
+          <label class="symptom-chip severity-high">
+            <input type="checkbox" value="hot-skin" data-severity="high" />
+            <span>Very hot, flushed skin (dry or heavy sweat)</span>
+          </label>
+          <label class="symptom-chip severity-high">
+            <input type="checkbox" value="high-temp" data-severity="high" />
+            <span>Body temp 40°C / 104°F or higher</span>
+          </label>
+          <label class="symptom-chip severity-high">
+            <input type="checkbox" value="seizure" data-severity="high" />
+            <span>Seizures or rapid pounding pulse</span>
+          </label>
+          <label class="symptom-chip severity-mod">
+            <input type="checkbox" value="heavy-sweat" data-severity="mod" />
+            <span>Heavy sweating &amp; weakness</span>
+          </label>
+          <label class="symptom-chip severity-mod">
+            <input type="checkbox" value="dizziness" data-severity="mod" />
+            <span>Dizziness, headache, or nausea</span>
+          </label>
+          <label class="symptom-chip severity-mod">
+            <input type="checkbox" value="cramps" data-severity="mod" />
+            <span>Painful muscle cramps</span>
+          </label>
+          <label class="symptom-chip severity-mod">
+            <input type="checkbox" value="clammy" data-severity="mod" />
+            <span>Cool, pale, clammy skin</span>
+          </label>
+        </div>
+
+        <div id="symptom-result" class="symptom-result result-neutral" role="status" aria-live="polite">
+          Select symptoms above for immediate guidance.
+        </div>
+      </article>
+
+      <!-- Side-by-Side Comparison -->
+      <div class="two-col-grid">
+        <article class="card condition-card condition-danger">
+          <div class="condition-header">
+            <h2>🚨 Heat Stroke — MEDICAL EMERGENCY</h2>
+            <span class="badge-danger">Call 112 Immediately</span>
+          </div>
+          <h3>Warning Signs</h3>
+          <ul>
+            <li>Body temperature <strong>104°F (40°C) or higher</strong></li>
+            <li>Confusion, agitation, slurred speech, or fainting</li>
+            <li>Hot, red skin (dry or soaked in sweat)</li>
+            <li>Nausea, vomiting, rapid breathing, racing heart</li>
+          </ul>
+          <h3>Immediate First Aid Steps</h3>
+          <ol class="step-list">
+            <li><strong>Call 112 (or 108) right away.</strong> Do not wait for symptoms to pass.</li>
+            <li>Move the person to shade or an air-conditioned room immediately.</li>
+            <li><strong>Cool rapidly:</strong> soak clothes with cool water, fan continuously, and place ice packs or wet cloths on neck, armpits, and groin.</li>
+            <li><strong>Do NOT force them to drink</strong> if drowsy, vomiting, or unconscious.</li>
+          </ol>
+        </article>
+
+        <article class="card condition-card condition-warn">
+          <div class="condition-header">
+            <h2>⚠️ Heat Exhaustion — Act Quickly</h2>
+            <span class="badge-warn">Needs Cooling &amp; Rest</span>
+          </div>
+          <h3>Warning Signs</h3>
+          <ul>
+            <li>Heavy sweating, tiredness, and weakness</li>
+            <li>Cool, pale, clammy skin</li>
+            <li>Dizziness, headache, nausea, or faint feeling</li>
+            <li>Muscle cramps in legs, arms, or stomach</li>
+          </ul>
+          <h3>Immediate First Aid Steps</h3>
+          <ol class="step-list">
+            <li>Move immediately to a cool, shaded, or air-conditioned area.</li>
+            <li>Loosen or remove tight/heavy outer clothing.</li>
+            <li>Apply cool, wet cloths to the body and sip <strong>ORS or cool water</strong> slowly.</li>
+            <li><strong>Call medical help</strong> if vomiting starts, symptoms worsen, or last longer than <strong>1 hour</strong>.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== FAMILY COMMUNICATION PLAN VIEW ==================== -->
+    <section id="view-family" class="view-section" aria-labelledby="heading-family" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-family" class="page-title">Family Check-in</h1>
+          <p class="page-lead">Know who is safe.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-status">Copy Family Update</button>
+      </div>
+
+      <!-- Member Check-in Card -->
+      <article class="card">
+        <div class="card-header-inline">
+          <h2 class="card-title">Family Member Status</h2>
+          <span class="badge-safe" id="family-safe-summary">0 / 0 marked Safe</span>
+        </div>
+
+        <form id="form-add-family" class="inline-form">
+          <label for="family-name" class="sr-only">Family member name</label>
+          <input type="text" id="family-name" class="input-text" placeholder="Name (e.g., Grandma Meera)" required />
+          <label for="family-role" class="sr-only">Group</label>
+          <select id="family-role" class="input-select">
+            <option value="Adult">Adult</option>
+            <option value="Elder (High Risk)">Elder (High Risk)</option>
+            <option value="Child (High Risk)">Child (High Risk)</option>
+            <option value="Outdoor Worker">Outdoor Worker</option>
+          </select>
+          <label for="family-phone" class="sr-only">Phone number</label>
+          <input type="tel" id="family-phone" class="input-text" placeholder="Phone (optional)" />
+          <button type="submit" class="btn btn-primary">Add Member</button>
+        </form>
+
+        <div id="family-list" class="family-list"></div>
+      </article>
+    </section>
+
+    <!-- ==================== COOLING MAP VIEW ==================== -->
+    <section id="view-map" class="view-section" aria-labelledby="heading-map" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-map" class="page-title">Cooling Centres &amp; Emergency Relief Map</h1>
+          <p class="page-lead">Find nearby cooling centres, hospitals, drinking water stations, and shaded shelters.</p>
+        </div>
+        <button type="button" id="btn-map-locate" class="btn btn-cool btn-sm">📍 Center on My Location</button>
+      </div>
+
+      <article class="card map-toolbar-card">
+        <div class="map-filters" role="group" aria-label="Map location filters">
+          <button type="button" class="filter-chip active" data-map-filter="all">All Places</button>
+          <button type="button" class="filter-chip" data-map-filter="cooling">❄️ Cooling Centres</button>
+          <button type="button" class="filter-chip" data-map-filter="hospital">🏥 Hospitals</button>
+          <button type="button" class="filter-chip" data-map-filter="water">💧 Water Points</button>
+          <button type="button" class="filter-chip" data-map-filter="shelter">🏫 Shelters</button>
+        </div>
+        <a id="gmaps-search-link" href="https://www.google.com/maps/search/cooling+center+hospital+near+me" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+          Open Live Search in Google Maps ↗
+        </a>
+      </article>
+
+      <div class="map-layout">
+        <div class="card map-canvas-card">
+          <div id="cooling-map" class="cooling-map" aria-label="Interactive map of nearby cooling centres, hospitals, water points, and shelters"></div>
+          <p class="map-note">
+            Showing curated sample relief points for <strong id="map-city-name">Ludhiana, Punjab</strong> (or centered near you when you tap <em>Center on My Location</em>). Always confirm facility hours before traveling.
+          </p>
+        </div>
+
+        <aside class="card map-list-card" aria-label="List of nearby relief locations">
+          <h2 class="card-title">Nearby Locations</h2>
+          <ul id="map-location-list" class="map-location-list"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== EMERGENCY CONTACTS VIEW ==================== -->
+    <section id="view-emergency" class="view-section" aria-labelledby="heading-emergency" hidden>
+      <div class="section-header-row">
+        <div>
+          <h1 id="heading-emergency" class="page-title">Emergency Contacts</h1>
+          <p class="page-lead">One-tap helplines and your saved family doctor, hospital, and neighbor numbers.</p>
+        </div>
+      </div>
+
+      <!-- National Emergency Numbers -->
+      <div class="helpline-grid">
+        <a href="tel:112" class="helpline-card helpline-danger">
+          <span class="helpline-num">112</span>
+          <strong>National Emergency</strong>
+          <small>Police, Fire &amp; Medical</small>
+        </a>
+        <a href="tel:108" class="helpline-card helpline-amber">
+          <span class="helpline-num">108</span>
+          <strong>Ambulance Service</strong>
+          <small>24/7 Emergency Transport</small>
+        </a>
+        <a href="tel:1077" class="helpline-card helpline-blue">
+          <span class="helpline-num">1077</span>
+          <strong>Disaster Helpline</strong>
+          <small>District Heat Relief Desk</small>
+        </a>
+        <a href="tel:102" class="helpline-card helpline-teal">
+          <span class="helpline-num">102</span>
+          <strong>Medical Helpline</strong>
+          <small>Health Advice &amp; Transport</small>
+        </a>
+      </div>
+
+      <!-- Custom Saved Contacts -->
+      <article class="card">
+        <h2 class="card-title">Your Saved Contacts</h2>
+        <form id="form-add-contact" class="inline-form">
+          <label for="contact-name" class="sr-only">Contact name</label>
+          <input type="text" id="contact-name" class="input-text" placeholder="Name (e.g., Dr. Sharma / City Clinic)" required />
+          <label for="contact-role" class="sr-only">Relationship</label>
+          <input type="text" id="contact-role" class="input-text" placeholder="Role (e.g., Family Doctor)" />
+          <label for="contact-phone" class="sr-only">Phone number</label>
+          <input type="tel" id="contact-phone" class="input-text" placeholder="Phone number" required />
+          <button type="submit" class="btn btn-primary">Save Contact</button>
+        </form>
+        <div id="contacts-list" class="contacts-list"></div>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile quick navigation">
+    <button type="button" class="mob-tab active" data-nav="dashboard">
+      <span aria-hidden="true">🏠</span><span>Home</span>
+    </button>
+    <button type="button" class="mob-tab" data-nav="checklist">
+      <span aria-hidden="true">✅</span><span>Checklist</span>
+    </button>
+    <button type="button" class="mob-tab" data-nav="hydration">
+      <span aria-hidden="true">💧</span><span>Water</span>
+    </button>
+    <button type="button" class="mob-tab" data-nav="first-aid">
+      <span aria-hidden="true">🚨</span><span>First Aid</span>
+    </button>
+    <button type="button" class="mob-tab" data-nav="map">
+      <span aria-hidden="true">🗺️</span><span>Map</span>
+    </button>
+    <button type="button" class="mob-tab" data-nav="family">
+      <span aria-hidden="true">👨‍👩‍👧</span><span>Family</span>
+    </button>
+  </nav>
+
+  <footer class="app-footer">
+    <p><strong>HeatSafe Family</strong> — Extreme Heat Preparedness Toolkit. Data stays saved locally on your device.</p>
+    <p class="footer-note">Weather powered by Open-Meteo • Maps powered by OpenStreetMap &amp; Leaflet • In a life-threatening emergency always call <strong>112</strong>.</p>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="app.js"></script>
+</body>
+</html>
