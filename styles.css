@@ -255,8 +255,42 @@ h1, h2, h3, h4 {
 
 .a11y-controls {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.sync-pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+.sync-pill.sync-online {
+  background: var(--safe-soft);
+  color: var(--safe);
+  border-color: #86efac;
+}
+.sync-pill.sync-online::before { background: var(--safe); }
+.sync-pill.sync-syncing {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: #fcd34d;
+}
+.sync-pill.sync-syncing::before { background: var(--warn); }
 
 .a11y-btn {
   display: inline-flex;

@@ -55,8 +55,9 @@
         </div>
       </div>
 
-      <!-- Accessibility Controls -->
+      <!-- Accessibility Controls & Cloud Sync Status -->
       <div class="a11y-controls" role="group" aria-label="Display accessibility options">
+        <span id="sync-status-pill" class="sync-pill sync-local" title="Database sync status">Local</span>
         <button type="button" id="toggle-text-size" class="a11y-btn" aria-pressed="false" title="Toggle larger text size">
           <span aria-hidden="true">A+</span>
           <span class="sr-only">Toggle larger text</span>
@@ -734,6 +735,8 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
+  <!-- Supabase JS v2 (PostgreSQL Cloud Sync) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>

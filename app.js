@@ -7,6 +7,184 @@
 
 const STORAGE_KEY = "heatsafe_family_state_v1";
 
+/* ==================== Supabase Cloud Sync Config ==================== */
+const SUPABASE_URL = "https://sxrngzntjqntpryhbzww.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jyt8SAmq5FQf9H9-cK-niQ__wu5bh55";
+let sb = null;
+let supabaseReady = false;
+
+function setSyncStatus(mode, label) {
+  const pill = document.getElementById("sync-status-pill");
+  if (!pill) return;
+  pill.className = `sync-pill sync-${mode}`;
+  pill.textContent = label;
+}
+
+function initSupabaseClient() {
+  if (typeof window.supabase === "undefined" || !SUPABASE_URL || !SUPABASE_KEY) {
+    setSyncStatus("local", "Local");
+    return null;
+  }
+  try {
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (e) {
+    console.warn("Supabase init failed:", e);
+    setSyncStatus("local", "Local");
+    return null;
+  }
+}
+
+async function syncFromSupabase() {
+  if (!sb) return;
+  setSyncStatus("syncing", "Syncing…");
+  try {
+    const [famRes, clRes, ctRes] = await Promise.all([
+      sb.from("family_members").select("*").order("updated_at", { ascending: false }),
+      sb.from("checklist_items").select("*").order("category", { ascending: true }),
+      sb.from("emergency_contacts").select("*").order("created_at", { ascending: false })
+    ]);
+
+    if (famRes.error || clRes.error || ctRes.error) {
+      throw famRes.error || clRes.error || ctRes.error;
+    }
+
+    supabaseReady = true;
+
+    // Family members: seed once if DB empty, otherwise load from cloud
+    if (famRes.data.length === 0 && state.family.length > 0) {
+      await sb.from("family_members").upsert(
+        state.family.map(m => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          phone: m.phone || "",
+          status: m.status,
+          updated_label: m.updatedAt || "Today",
+          updated_at: new Date().toISOString()
+        }))
+      );
+    } else if (famRes.data.length > 0) {
+      state.family = famRes.data.map(r => ({
+        id: r.id,
+        name: r.name,
+        role: r.role,
+        phone: r.phone || "",
+        status: r.status,
+        updatedAt: r.updated_label || "Today"
+      }));
+    }
+
+    // Checklist items
+    if (clRes.data.length === 0 && state.checklist.length > 0) {
+      await sb.from("checklist_items").upsert(
+        state.checklist.map(i => ({
+          id: i.id,
+          category: i.category,
+          text: i.text,
+          done: Boolean(i.done),
+          updated_at: new Date().toISOString()
+        }))
+      );
+    } else if (clRes.data.length > 0) {
+      state.checklist = clRes.data.map(r => ({
+        id: r.id,
+        category: r.category,
+        text: r.text,
+        done: Boolean(r.done)
+      }));
+    }
+
+    // Emergency contacts
+    if (ctRes.data.length === 0 && state.contacts.length > 0) {
+      await sb.from("emergency_contacts").upsert(
+        state.contacts.map(c => ({
+          id: c.id,
+          name: c.name,
+          role: c.role || "",
+          phone: c.phone
+        }))
+      );
+    } else if (ctRes.data.length > 0) {
+      state.contacts = ctRes.data.map(r => ({
+        id: r.id,
+        name: r.name,
+        role: r.role || "",
+        phone: r.phone
+      }));
+    }
+
+    saveState();
+    renderChecklist();
+    renderFamily();
+    renderContacts();
+    setSyncStatus("online", "Synced");
+    subscribeRealtime();
+  } catch (err) {
+    console.warn("Supabase sync unavailable (using localStorage):", err?.message || err);
+    supabaseReady = false;
+    setSyncStatus("local", "Local");
+  }
+}
+
+function subscribeRealtime() {
+  if (!sb || !supabaseReady) return;
+  sb.channel("heatsafe-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, () => refreshTable("family_members"))
+    .on("postgres_changes", { event: "*", schema: "public", table: "checklist_items" }, () => refreshTable("checklist_items"))
+    .on("postgres_changes", { event: "*", schema: "public", table: "emergency_contacts" }, () => refreshTable("emergency_contacts"))
+    .subscribe();
+}
+
+async function refreshTable(table) {
+  if (!sb || !supabaseReady) return;
+  try {
+    if (table === "family_members") {
+      const { data } = await sb.from("family_members").select("*").order("updated_at", { ascending: false });
+      if (data) {
+        state.family = data.map(r => ({ id: r.id, name: r.name, role: r.role, phone: r.phone || "", status: r.status, updatedAt: r.updated_label || "Today" }));
+        saveState();
+        renderFamily();
+      }
+    } else if (table === "checklist_items") {
+      const { data } = await sb.from("checklist_items").select("*").order("category", { ascending: true });
+      if (data) {
+        state.checklist = data.map(r => ({ id: r.id, category: r.category, text: r.text, done: Boolean(r.done) }));
+        saveState();
+        renderChecklist();
+      }
+    } else if (table === "emergency_contacts") {
+      const { data } = await sb.from("emergency_contacts").select("*").order("created_at", { ascending: false });
+      if (data) {
+        state.contacts = data.map(r => ({ id: r.id, name: r.name, role: r.role || "", phone: r.phone }));
+        saveState();
+        renderContacts();
+      }
+    }
+  } catch (e) {
+    console.warn("Realtime refresh failed:", e);
+  }
+}
+
+async function sbUpsert(table, row) {
+  if (!sb || !supabaseReady) return;
+  try {
+    const { error } = await sb.from(table).upsert(row);
+    if (error) console.warn(`Supabase upsert ${table}:`, error.message);
+  } catch (e) {
+    console.warn(`Supabase upsert ${table} failed:`, e);
+  }
+}
+
+async function sbDelete(table, id) {
+  if (!sb || !supabaseReady) return;
+  try {
+    const { error } = await sb.from(table).delete().eq("id", id);
+    if (error) console.warn(`Supabase delete ${table}:`, error.message);
+  } catch (e) {
+    console.warn(`Supabase delete ${table} failed:`, e);
+  }
+}
+
 function buildDistrictPlaces(key, name, lat, lon) {
   return [
     { id: `${key}_c1`, name: `${name} District Cooling Centre`, type: "cooling", lat: lat + 0.008, lon: lon + 0.006, note: "AC hall, drinking water & ORS • 9 AM – 8 PM" },
@@ -460,6 +638,7 @@ document.getElementById("checklist-groups").addEventListener("change", (e) => {
     item.done = e.target.checked;
     saveState();
     renderChecklist();
+    sbUpsert("checklist_items", { id: item.id, category: item.category, text: item.text, done: item.done, updated_at: new Date().toISOString() });
   }
 });
 
@@ -469,6 +648,7 @@ document.getElementById("checklist-groups").addEventListener("click", (e) => {
   state.checklist = state.checklist.filter(i => i.id !== delId);
   saveState();
   renderChecklist();
+  sbDelete("checklist_items", delId);
   showToast("Item removed from checklist.");
 });
 
@@ -487,10 +667,12 @@ document.getElementById("form-add-checklist").addEventListener("submit", (e) => 
   const cat = document.getElementById("new-checklist-cat").value;
   const text = input.value.trim();
   if (!text) return;
-  state.checklist.push({ id: uid("cl"), category: cat, text, done: false });
+  const newItem = { id: uid("cl"), category: cat, text, done: false };
+  state.checklist.push(newItem);
   input.value = "";
   saveState();
   renderChecklist();
+  sbUpsert("checklist_items", { ...newItem, updated_at: new Date().toISOString() });
   showToast("Added to your family checklist.");
 });
 
@@ -701,10 +883,12 @@ document.getElementById("form-add-family").addEventListener("submit", (e) => {
   const role = document.getElementById("family-role").value;
   const phone = document.getElementById("family-phone").value.trim();
   if (!name) return;
-  state.family.push({ id: uid("fm"), name, role, phone, status: "check", updatedAt: "Just added" });
+  const member = { id: uid("fm"), name, role, phone, status: "check", updatedAt: "Just added" };
+  state.family.push(member);
   e.target.reset();
   saveState();
   renderFamily();
+  sbUpsert("family_members", { id: member.id, name: member.name, role: member.role, phone: member.phone, status: member.status, updated_label: member.updatedAt, updated_at: new Date().toISOString() });
   showToast(`Added ${name} to family check-ins.`);
 });
 
@@ -714,6 +898,7 @@ document.getElementById("family-list").addEventListener("click", (e) => {
     state.family = state.family.filter(m => m.id !== delId);
     saveState();
     renderFamily();
+    sbDelete("family_members", delId);
     return;
   }
   const famId = e.target.getAttribute("data-fam-id");
@@ -725,6 +910,7 @@ document.getElementById("family-list").addEventListener("click", (e) => {
       member.updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       saveState();
       renderFamily();
+      sbUpsert("family_members", { id: member.id, name: member.name, role: member.role, phone: member.phone || "", status: member.status, updated_label: member.updatedAt, updated_at: new Date().toISOString() });
       if (status === "help") {
         showToast(`🚨 ${member.name} marked NEED HELP. Call 112 or reach out right away!`, 5000);
       }
@@ -770,10 +956,12 @@ document.getElementById("form-add-contact").addEventListener("submit", (e) => {
   const role = document.getElementById("contact-role").value.trim();
   const phone = document.getElementById("contact-phone").value.trim();
   if (!name || !phone) return;
-  state.contacts.push({ id: uid("ct"), name, role, phone });
+  const contact = { id: uid("ct"), name, role, phone };
+  state.contacts.push(contact);
   e.target.reset();
   saveState();
   renderContacts();
+  sbUpsert("emergency_contacts", contact);
   showToast(`Saved ${name} to emergency contacts.`);
 });
 
@@ -783,6 +971,7 @@ document.getElementById("contacts-list").addEventListener("click", (e) => {
   state.contacts = state.contacts.filter(c => c.id !== id);
   saveState();
   renderContacts();
+  sbDelete("emergency_contacts", id);
 });
 
 /* ==================== Interactive Cooling Map (Leaflet + OSM) ==================== */
@@ -978,6 +1167,8 @@ function boot() {
   mapCenterCoords = { lat: city.lat, lon: city.lon, label: city.name };
   fetchWeather(city.lat, city.lon, city.name);
   fetchAllPunjabDistrictAlerts();
+  sb = initSupabaseClient();
+  syncFromSupabase();
 }
 
 boot();
